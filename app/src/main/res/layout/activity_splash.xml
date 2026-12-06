@@ -4,5 +4,5 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:gravity="center"
-    android:background="#0d2035">
+    android:background="#0c0c0c">
 </LinearLayout>

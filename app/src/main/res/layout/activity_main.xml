@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="#0d2035">
+    android:background="#0c0c0c">
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefresh"
         android:layout_width="match_parent"
@@ -13,7 +13,7 @@
     <FrameLayout android:id="@+id/overlay"
         android:layout_width="match_parent" android:layout_height="match_parent"
         android:visibility="gone"
-        android:background="#0d2035">
+        android:background="#0c0c0c">
         <ImageView
             android:id="@+id/overlayLogo"
             android:layout_width="132dp" android:layout_height="132dp"

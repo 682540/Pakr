@@ -33,7 +33,7 @@ class SplashActivity : AppCompatActivity() {
                 finish()
             }
         }
-        handler.postDelayed(launchRunnable!!, 120)
+        handler.post(launchRunnable!!)
     }
 
     override fun onDestroy() {

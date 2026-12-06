@@ -519,6 +519,77 @@ class MainActivity : AppCompatActivity() {
                     "ERR|" + (t.message ?: t.javaClass.simpleName)
                 }
             }
+        private val xjSaves = HashMap<String, Array<Any?>>()
+
+        @JavascriptInterface
+        fun saveFileBegin(name: String?, mime: String?): String {
+            return try {
+                val mt = if (mime.isNullOrBlank()) "application/octet-stream" else mime
+                var fileName = if (name.isNullOrBlank()) "pakr_${System.currentTimeMillis()}" else name
+                fileName = fileName.replace(Regex("[\\\\/:*?\"<>|]"), "_")
+                if (fileName.length > 120) {
+                    val dot = fileName.lastIndexOf('.')
+                    fileName = if (dot > 0) fileName.substring(0, 100) + fileName.substring(dot) else fileName.substring(0, 100)
+                }
+                val id = java.util.UUID.randomUUID().toString()
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val values = android.content.ContentValues()
+                    values.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                    values.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mt)
+                    values.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/小凛机")
+                    values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
+                    val uri = contentResolver.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return "ERR|insert failed"
+                    val os = contentResolver.openOutputStream(uri) ?: return "ERR|open failed"
+                    xjSaves[id] = arrayOf(os, uri, fileName, null)
+                } else {
+                    val dir = java.io.File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "小凛机")
+                    dir.mkdirs()
+                    val out = java.io.File(dir, fileName)
+                    xjSaves[id] = arrayOf(java.io.FileOutputStream(out), null, fileName, out)
+                }
+                id
+            } catch (t: Throwable) { "ERR|" + (t.message ?: t.javaClass.simpleName) }
+        }
+
+        @JavascriptInterface
+        fun saveFileChunk(id: String?, base64: String?): String {
+            return try {
+                val e = xjSaves[id ?: ""] ?: return "ERR|no session"
+                val bytes = android.util.Base64.decode((base64 ?: "").trim(), android.util.Base64.DEFAULT)
+                (e[0] as java.io.OutputStream).write(bytes)
+                "OK"
+            } catch (t: Throwable) { "ERR|" + (t.message ?: t.javaClass.simpleName) }
+        }
+
+        @JavascriptInterface
+        fun saveFileAbort(id: String?) {
+            try {
+                val e = xjSaves.remove(id ?: "") ?: return
+                try { (e[0] as java.io.OutputStream).close() } catch (x: Throwable) {}
+                val u = e[1] as? android.net.Uri
+                if (u != null) contentResolver.delete(u, null, null)
+                (e[3] as? java.io.File)?.delete()
+            } catch (t: Throwable) {}
+        }
+
+        @JavascriptInterface
+        fun saveFileEnd(id: String?): String {
+            return try {
+                val e = xjSaves.remove(id ?: "") ?: return "ERR|no session"
+                (e[0] as java.io.OutputStream).close()
+                val u = e[1] as? android.net.Uri
+                if (u != null) {
+                    val values = android.content.ContentValues()
+                    values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
+                    contentResolver.update(u, values, null, null)
+                } else {
+                    val f = e[3] as java.io.File
+                    android.media.MediaScannerConnection.scanFile(this@MainActivity, arrayOf(f.absolutePath), null, null)
+                }
+                "OK|文件管理 > 下载/小凛机/" + (e[2] as String)
+            } catch (t: Throwable) { "ERR|" + (t.message ?: t.javaClass.simpleName) }
+        }
+
         // ===== 桌宠悬浮球桥 =====
         // 网页「美化 → 桌宠」开关调用：开关桌面上的蓝色悬浮球
         @JavascriptInterface
